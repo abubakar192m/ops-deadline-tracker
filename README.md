@@ -23,15 +23,19 @@ For your own task list:
 python tracker.py tasks.csv
 ```
 
-The bundled `tasks.csv` has fixed Oct/Nov 2026 sample dates, so run
-against a later date every open row simply reads as overdue. Use
+The bundled `tasks.csv` has fixed Dec 2026 sample dates (a mix of
+overdue / due soon / on track / completed as of 2026-12-12), so run
+against a much later date every open row simply reads as overdue. Use
 `--today` to view any CSV as of a specific date (for example, to
 reproduce the sample mix), or `--demo` for dates relative to today:
 
 ```bash
-python tracker.py tasks.csv --today 2026-10-28
-python tracker.py --demo --today 2026-12-12
+python tracker.py tasks.csv --today 2026-12-12
+python tracker.py --demo
 ```
+
+Malformed rows (missing columns, unparseable `due_date`) are reported
+with the row number instead of a traceback.
 
 ## Run the web UI
 
@@ -40,7 +44,8 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Then open http://127.0.0.1:5000
+Then open http://127.0.0.1:5000 (add `?today=2026-12-12` to reproduce
+the bundled sample mix on a later date).
 
 ## Task file format
 

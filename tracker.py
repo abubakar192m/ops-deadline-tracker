@@ -50,15 +50,31 @@ class Task:
         return ""
 
 
+REQUIRED_COLUMNS = {"id", "client", "task", "owner", "due_date", "status"}
+
+
 def load_tasks(path: str) -> list[Task]:
+    """Load tasks, raising ValueError with the row number on bad input."""
     tasks = []
     with open(path, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            y, m, d = (int(x) for x in row["due_date"].split("-"))
+        reader = csv.DictReader(f)
+        missing = REQUIRED_COLUMNS - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"missing CSV columns: {', '.join(sorted(missing))}")
+        for lineno, row in enumerate(reader, start=2):
+            if not any((v or "").strip() for v in row.values()):
+                continue  # skip blank lines
+            try:
+                due = date.fromisoformat((row["due_date"] or "").strip())
+            except ValueError:
+                raise ValueError(
+                    f"row {lineno}: invalid due_date {row['due_date']!r} "
+                    "(expected YYYY-MM-DD)") from None
             tasks.append(Task(
-                id=row["id"], client=row["client"], task=row["task"],
-                owner=row["owner"], due=date(y, m, d),
-                done=row["status"].strip().lower() == "done",
+                id=(row["id"] or "").strip(), client=(row["client"] or "").strip(),
+                task=(row["task"] or "").strip(), owner=(row["owner"] or "").strip(),
+                due=due,
+                done=(row["status"] or "").strip().lower() == "done",
             ))
     return tasks
 
@@ -66,7 +82,7 @@ def load_tasks(path: str) -> list[Task]:
 def demo_tasks(today: date) -> list[Task]:
     """Sample tasks dated relative to ``today``.
 
-    The bundled tasks.csv has fixed Oct/Nov 2026 dates, so a few weeks
+    The bundled tasks.csv has fixed Dec 2026 dates, so a few weeks
     later every open row reads as overdue. Demo tasks are generated
     relative to today instead, so the mix below (overdue, due today,
     due soon, on track, completed) looks the same whenever it is run.
@@ -111,7 +127,10 @@ def main(argv=None) -> None:
     except ValueError:
         parser.error(f"invalid --today date {args.today!r} "
                      "(expected YYYY-MM-DD)")
-    tasks = demo_tasks(today) if args.demo else load_tasks(args.path)
+    try:
+        tasks = demo_tasks(today) if args.demo else load_tasks(args.path)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     print(f"Tasks: {len(tasks)}  |  Today: {today}")
     print("Summary:", summary(tasks, today))
     print()

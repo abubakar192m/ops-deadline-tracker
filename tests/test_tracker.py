@@ -7,7 +7,7 @@ from tracker import Task, load_tasks, summary
 def test_summary_classifies_sample_tasks():
     tasks = load_tasks(Path(__file__).parents[1] / "tasks.csv")
 
-    assert summary(tasks, date(2026, 10, 28)) == {
+    assert summary(tasks, date(2026, 12, 12)) == {
         "overdue": 2,
         "due_today": 0,
         "due_soon": 1,
@@ -18,7 +18,7 @@ def test_summary_classifies_sample_tasks():
 
 def test_sample_task_statuses_and_follow_up():
     tasks = load_tasks(Path(__file__).parents[1] / "tasks.csv")
-    today = date(2026, 10, 28)
+    today = date(2026, 12, 12)
 
     assert tasks[0].sla_status(today) == "overdue"
     assert "1 day(s) ago" in tasks[0].follow_up_draft(today)
@@ -69,7 +69,7 @@ def test_demo_tasks_are_relative_to_today():
     expected = {"overdue": 2, "due_today": 1, "due_soon": 1,
                 "on_track": 1, "completed": 1}
     # Same mix whatever "today" is, including long after the fixed
-    # Oct/Nov 2026 dates in the bundled tasks.csv.
+    # Dec 2026 dates in the bundled tasks.csv.
     for today in (date(2026, 10, 28), date(2026, 12, 12), date(2030, 1, 15)):
         tasks = demo_tasks(today)
         assert summary(tasks, today) == expected
@@ -91,8 +91,23 @@ def test_main_demo_and_today_flags(capsys):
 
     # --today also pins a real CSV to a reference date.
     csv_path = Path(__file__).parents[1] / "tasks.csv"
-    tracker.main([str(csv_path), "--today", "2026-10-28"])
+    tracker.main([str(csv_path), "--today", "2026-12-12"])
     out = capsys.readouterr().out
-    assert "Today: 2026-10-28" in out
+    assert "Today: 2026-12-12" in out
     assert "'overdue': 2" in out
     assert "'due_soon': 1" in out
+
+
+def test_load_tasks_rejects_malformed_rows(tmp_path):
+    import pytest
+    bad = tmp_path / "bad.csv"
+    bad.write_text("id,client,task,owner,due_date,status\n"
+                   "1,Acme,Ship,Bassam,not-a-date,open\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="row 2"):
+        load_tasks(str(bad))
+    bad.write_text("id,client\n1,Acme\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="missing CSV columns"):
+        load_tasks(str(bad))
+    bad.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError, match="missing CSV columns"):
+        load_tasks(str(bad))

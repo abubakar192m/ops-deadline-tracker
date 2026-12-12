@@ -1,7 +1,7 @@
 """Flask UI for the Ops Deadline Tracker. Run: python app.py, then open http://127.0.0.1:5000"""
 from datetime import date
 
-from flask import Flask, render_template_string
+from flask import Flask, abort, render_template_string, request
 
 from tracker import load_tasks, summary
 
@@ -21,8 +21,15 @@ TEMPLATE = """
 
 @app.route("/")
 def index():
-    today = date.today()
-    tasks = sorted(load_tasks("tasks.csv"), key=lambda x: x.due)
+    raw = request.args.get("today")
+    try:
+        today = date.fromisoformat(raw) if raw else date.today()
+    except ValueError:
+        abort(400, "today must be YYYY-MM-DD")
+    try:
+        tasks = sorted(load_tasks("tasks.csv"), key=lambda x: x.due)
+    except (OSError, ValueError) as exc:
+        abort(500, f"Could not load tasks.csv: {exc}")
     return render_template_string(TEMPLATE, tasks=tasks, today=today, summary=summary(tasks, today))
 
 
