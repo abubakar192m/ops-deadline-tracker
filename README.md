@@ -9,8 +9,28 @@ less time checking spreadsheets, fewer missed deadlines, faster follow-ups.
 
 ## Run the CLI
 
+Start with the demo — it generates sample tasks dated relative to today,
+so you always see a realistic mix of overdue, due today, due soon,
+on track, and completed:
+
+```bash
+python tracker.py --demo
+```
+
+For your own task list:
+
 ```bash
 python tracker.py tasks.csv
+```
+
+The bundled `tasks.csv` has fixed Oct/Nov 2026 sample dates, so run
+against a later date every open row simply reads as overdue. Use
+`--today` to view any CSV as of a specific date (for example, to
+reproduce the sample mix), or `--demo` for dates relative to today:
+
+```bash
+python tracker.py tasks.csv --today 2026-10-28
+python tracker.py --demo --today 2026-12-12
 ```
 
 ## Run the web UI
@@ -38,3 +58,13 @@ Then open http://127.0.0.1:5000
 
 Python (standard library for the core logic) + Flask for the UI. No database
 needed — swap `tasks.csv` for your own task list and it just works.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
